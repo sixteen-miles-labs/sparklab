@@ -34,10 +34,16 @@ def load_tokenizer(model_path: str) -> PreTrainedTokenizerBase:
     # that explicitly identified model family; every ordinary checkpoint keeps
     # AutoTokenizer's safer default.
     try:
-        is_kimi_k3 = _raw_config_json(model_path).get("model_type") == "kimi_k3"
+        model_type = _raw_config_json(model_path).get("model_type")
     except Exception:
-        is_kimi_k3 = False
-    tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=is_kimi_k3)
+        model_type = None
+    if model_type == "qwen4_moe":
+        # The root tokenizer requires checkpoint Python. Use Qwen's bundled
+        # fast tokenizer and matching Jinja template for text chat.
+        return AutoTokenizer.from_pretrained(
+            model_path, subfolder="tokenizer-compat", trust_remote_code=False
+        )
+    tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=model_type == "kimi_k3")
     # Some Mistral models store chat_template in a separate JSON file
     if not getattr(tokenizer, "chat_template", None):
         try:

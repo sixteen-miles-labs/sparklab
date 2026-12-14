@@ -72,6 +72,10 @@ _MODEL_REGISTRY: dict[str, ModelSpec] = {
     ),
     # Qwen3.8-Flash-Next / Qwen4-Exp: text-only tower with Hyper-Connections,
     # PLE, hybrid GDN/QSA attention and per-expert BF16/FP8/NVFP4 checkpoints.
+    "Qwen4MoeForConditionalGeneration": ModelSpec(
+        "sparklab.models.qwen4_exp",
+        "Qwen4ExpForCausalLM",
+    ),
     "Qwen4ExpForConditionalGeneration": ModelSpec(
         "sparklab.models.qwen4_exp",
         "Qwen4ExpForCausalLM",

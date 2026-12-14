@@ -150,6 +150,15 @@ constraints also return 400; plain-text output remains supported. See the
       <th colspan="7" align="left">Research — bounded execution outside the interactive envelope</th>
     </tr>
     <tr>
+      <td><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8">Qwen4-35B-A3B</a></td>
+      <td>35B LM + 20B n-gram / 3B active</td>
+      <td>FP8 · native text</td>
+      <td>Experimental</td>
+      <td align="right">23.47</td>
+      <td align="right">0.629</td>
+      <td><a href="docs/models/qwen4-35b-a3b.md">Instructions</a></td>
+    </tr>
+    <tr>
       <td><a href="https://huggingface.co/nvidia/diffusiongemma-26B-A4B-it-NVFP4">DiffusionGemma 26B A4B</a></td>
       <td>26B total / 4B active</td>
       <td>NVFP4 · vLLM block diffusion</td>
