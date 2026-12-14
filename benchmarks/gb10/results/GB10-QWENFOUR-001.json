@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "result_id": "GB10-QWENFOUR-001",
+  "status": "measured",
+  "platform": {
+    "device": "NVIDIA GB10",
+    "memory_gib": 128,
+    "machine": "aarch64",
+    "cuda": "13.0",
+    "shared_host": true,
+    "swap_in_use": true
+  },
+  "engine": {
+    "name": "SparkLab",
+    "revision": "9c3b2965df9b07bfcbcafad826aea28856b3665a",
+    "git_tracked_dirty": true,
+    "environment": {
+      "SPARKLAB_DISABLE_KERNEL_CACHE": "1",
+      "PYTORCH_ALLOC_CONF": "expandable_segments:False"
+    }
+  },
+  "model": {
+    "repository": "Qwen/Qwen4-35B-A3B-FP8",
+    "revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+    "checkpoint_format": "safetensors",
+    "fingerprint": "config.json sha256:fd8c8182b75563f52bec557fabaa54b451dbb2a34ae80e2d641cf1c3ea51e70f",
+    "recipe_version": "0.1.0",
+    "deployment": {
+      "backend": "native",
+      "backend_api": "1.0",
+      "source_format": "safetensors",
+      "runtime_format": "safetensors",
+      "quantization": "fp8",
+      "execution_policy": "uma-moe",
+      "backend_options": {
+        "attention_backend": "qsa",
+        "moe_backend": "offload",
+        "moe_storage": "ram",
+        "cuda_graph_max_bs": 1,
+        "cache_type": "radix",
+        "page_size": 16,
+        "max_running_req": 1,
+        "max_seq_len_override": 8192,
+        "num_tokens": 8192,
+        "moe_cache_size": 1024
+      }
+    }
+  },
+  "workload": {
+    "endpoint": "/v1/chat/completions",
+    "temperature": 0,
+    "enable_thinking": false,
+    "concurrency": 1,
+    "warmup": "Three short correctness checks",
+    "max_tokens": 128,
+    "prompt_tokens": 35,
+    "completion_tokens": 128,
+    "prompts": [
+      "Write a detailed 500-word essay about rivers.",
+      "Write a detailed 500-word essay about oceans.",
+      "Write a detailed 500-word essay about forests."
+    ]
+  },
+  "metrics": {
+    "decode_tokens_per_second": 23.468830670559676,
+    "warm_ttft_seconds": 0.6291312761604786,
+    "aggregation": "median",
+    "ttft_definition": "Client request start to first nonempty content delta",
+    "decode_definition": "127 divided by seconds between first and last content deltas",
+    "trials": [
+      {
+        "ttft_seconds": 0.6615374255925417,
+        "decode_tokens_per_second": 23.45082630408123,
+        "elapsed_seconds": 6.0779963517561555
+      },
+      {
+        "ttft_seconds": 0.6291312761604786,
+        "decode_tokens_per_second": 23.468830670559676,
+        "elapsed_seconds": 6.041405288502574
+      },
+      {
+        "ttft_seconds": 0.6276522446423769,
+        "decode_tokens_per_second": 23.663721466283736,
+        "elapsed_seconds": 5.995407770387828
+      }
+    ]
+  },
+  "validation": {
+    "verified_sha256_shards": 33,
+    "answers": {
+      "17 * 23": "391",
+      "Canada capital": "Ottawa",
+      "Reverse abcdef": "fedcba",
+      "8 + 7 with default thinking": "15",
+      "2284-token passcode recall": "BLUE789"
+    },
+    "branch_recheck": {
+      "date": "2026-12-14",
+      "base_revision": "cee4411369db15d602deb2468aec94a18fccaa5b",
+      "git_tracked_dirty": true,
+      "conditions": "Other GPU services and CPU tests active. First request exceeded 120 seconds with model memory in swap. All five checks passed on retry.",
+      "warm_trials": [
+        {
+          "ttft_seconds": 0.6524387951940298,
+          "decode_tokens_per_second": 24.174817327362252,
+          "elapsed_seconds": 5.9060553554445505
+        },
+        {
+          "ttft_seconds": 0.6212069597095251,
+          "decode_tokens_per_second": 24.172041294468173,
+          "elapsed_seconds": 5.875928450375795
+        },
+        {
+          "ttft_seconds": 0.6243717037141323,
+          "decode_tokens_per_second": 24.4237815406513,
+          "elapsed_seconds": 5.824502312578261
+        }
+      ]
+    }
+  },
+  "source": {
+    "summary": "2026-12-11 local GB10 streaming probe. See docs/models/qwen4-35b-a3b.md.",
+    "raw_artifact": "Local temporary client output, excluded from repository"
+  }
+}

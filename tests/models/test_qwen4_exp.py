@@ -1638,3 +1638,35 @@ def test_registry_has_qwen_wrapper_and_text_architectures():
 
     for architecture in ("Qwen4ExpForConditionalGeneration", "Qwen4ExpForCausalLM"):
         assert get_model_spec(architecture).module == "sparklab.models.qwen4_exp"
+
+
+def test_released_qwen4_moe_fp8_dispatch(monkeypatch):
+    from sparklab.runtime.distributed import DistributedInfo
+    from sparklab.runtime.engine.config import EngineConfig
+
+    hf = _config(layers=40)
+    hf.model_type = "qwen4_moe"
+    hf.architectures = ["Qwen4MoeForConditionalGeneration"]
+    hf.quantization_config = {"quant_method": "fp8", "weight_block_size": [128, 128]}
+    monkeypatch.delenv("SPARKLAB_QWEN4_MAX_LAYERS", raising=False)
+    monkeypatch.setattr("sparklab.runtime.engine.config.cached_load_hf_config", lambda path: hf)
+    config = EngineConfig("qwen4", DistributedInfo(0, 1), torch.bfloat16).model_config
+    assert config.model_type == "qwen4_moe"
+    assert config.expert_quant == "fp8_block"
+    assert config.qwen4_exp_args.qsa_layer_ids == tuple(range(3, 40, 4))
+
+
+def test_qwen4_moe_loads_compat_tokenizer_without_checkpoint_code(tmp_path, monkeypatch):
+    from sparklab.utils import hf
+
+    (tmp_path / "config.json").write_text(json.dumps({"model_type": "qwen4_moe"}))
+    tokenizer = object()
+
+    def load(path, *, subfolder, trust_remote_code):
+        assert path == str(tmp_path)
+        assert subfolder == "tokenizer-compat"
+        assert trust_remote_code is False
+        return tokenizer
+
+    monkeypatch.setattr(hf.AutoTokenizer, "from_pretrained", load)
+    assert hf.load_tokenizer(str(tmp_path)) is tokenizer

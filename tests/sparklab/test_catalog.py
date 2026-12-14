@@ -53,6 +53,7 @@ def test_catalog_contains_requested_portfolio_without_overclaiming_status():
         "kimi-k3": "2.8T total / 16 of 896 experts",
         "diffusiongemma-26b-a4b": "26B total / 4B active",
         "inkling-2-mini": "26.4B total / 5.4B active",
+        "qwen4-35b-a3b": "35B LM + 20B auxiliary / 3B active",
     }
     assert get_recipe("deepseek-v4").status == "preview"
     assert get_recipe("kimi-k3").status == "experimental"
@@ -158,6 +159,7 @@ def test_catalog_contains_requested_portfolio_without_overclaiming_status():
         ("research", "deepseek-v4.1-flash-1017"),
         ("research", "diffusiongemma-26b-a4b"),
         ("research", "inkling-2-mini"),
+        ("research", "qwen4-35b-a3b"),
     }
     assert {
         item.slug for item in select_recipes(load_catalog(), portfolio_role="fallback")
