@@ -91,3 +91,35 @@ python benchmarks/bench_qwen4_agent.py --seconds 3600 > qwen4-followup.jsonl
 The loop sends a tool request followed by a tool result each turn. It checks
 the argument types, exact digits and server identity, and samples memory
 and swap counters. A mismatch produces a nonzero exit after the run.
+
+## Experimental native MTP
+
+To test speculative decoding with the official FP8 source, append the two
+speculation options to the launch command. SparkLab reads the draft tensors
+directly from the checkpoint index. An explicit `SPARKLAB_QWEN4_MTP_PATH`
+can point to a compatible draft safetensors file or its
+`model.safetensors.index.json`.
+
+```bash
+sparklab run qwen4-35b-a3b -- --host 127.0.0.1 --port 18764 \
+  --speculative-method mtp --speculative-tokens 1
+```
+
+[GB10-QWENFOUR-003](../../benchmarks/gb10/results/GB10-QWENFOUR-003.json)
+compares one active request on the shared GB10. Each setting used three
+short correctness checks, then three 35-input, 128-output greedy streams
+with thinking disabled. Speed and time to first token are medians.
+Acceptance totals cover the three long streams.
+
+| Draft tokens | Decode tok/s | Warm TTFT | Accepted proposals |
+|---:|---:|---:|---:|
+| 0 (default) | 27.35 | 102 ms | — |
+| 1 | 33.88 | 104 ms | 125/189 |
+| 2 | 30.77 | 113 ms | 145/285 |
+| 3 | 30.08 | 118 ms | 147/376 |
+
+Every setting answered the three short questions correctly. All nine
+speculative long responses differed from their target-only counterparts.
+The one-token draft gave the highest throughput in this sample. Leave
+speculation disabled when comparing exact greedy outputs. Host swap-outs
+increased during testing, which also included checkpoint downloads.

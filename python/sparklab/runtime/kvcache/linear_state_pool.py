@@ -397,7 +397,7 @@ def verify_transaction_steps(config) -> int:
         steps > 0
         and method == "mtp"
         and getattr(config.model_config, "model_type", "")
-        in {"qwen3_5", "qwen3_5_moe", "glm5_next", "qwen4_exp"}
+        in {"qwen3_5", "qwen3_5_moe", "glm5_next", "qwen4_exp", "qwen4_moe"}
     ):
         return steps + 1  # anchor plus the proposed tokens
     return 0

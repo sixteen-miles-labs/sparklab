@@ -3,6 +3,9 @@
 This directory contains compact, reviewable summaries for SparkLab model
 recipes. Raw logs and large result streams stay outside the source repository.
 
+- [GB10-QWENFOUR-003](results/GB10-QWENFOUR-003.json) compares Qwen4 FP8
+  target-only decode with native MTP depths 1–3. The fastest depth reached
+  33.88 tok/s. Longer greedy outputs differed at every depth.
 - [GB10-QWENFOUR-002](results/GB10-QWENFOUR-002.json) records Qwen4 35B A3B
   with resident FP8 experts, 32K recall and two one-hour tool loops.
   All 2,011 direct turns passed. Adding a user instruction after the tool

@@ -1,13 +1,16 @@
 """Native Qwen4-Exp multi-token predictor.
 
-The publisher stores the one-layer draft head in a standalone safetensors file.
+The one-layer draft head can be standalone or indexed across source shards.
 Its routed experts remain resident as native ModelOpt NVFP4 or block-scaled FP8
-on GB10, independently of the target model's immutable 48-layer expert cache.
+on GB10, independently of the target expert format.
 """
 
 from __future__ import annotations
 
+from contextlib import contextmanager, ExitStack
+import json
 import os
+from pathlib import Path
 
 import safetensors
 import torch
@@ -26,6 +29,47 @@ from .attention import Qwen4ExpAttention
 from .hyper import Qwen4GatedResidual
 
 
+class _IndexedDraft:
+    """Expose only indexed MTP tensors, including when shards also hold target weights."""
+
+    def __init__(self, tensors):
+        self.tensors = tensors
+
+    def keys(self):
+        return self.tensors.keys()
+
+    def get_tensor(self, name):
+        return self.tensors[name].get_tensor(name)
+
+    def get_slice(self, name):
+        return self.tensors[name].get_slice(name)
+
+
+@contextmanager
+def _open_draft(path: str):
+    source = Path(path)
+    if source.name != "model.safetensors.index.json":
+        with safetensors.safe_open(path, framework="pt", device="cpu") as handle:
+            yield handle
+        return
+    index = json.loads(source.read_text(encoding="utf-8"))["weight_map"]
+    with ExitStack() as stack:
+        handles, tensors = {}, {}
+        for name, filename in index.items():
+            if not name.startswith("mtp."):
+                continue
+            if Path(filename).name != filename or not filename.endswith(".safetensors"):
+                raise ValueError(f"Invalid MTP shard name: {filename!r}")
+            if filename not in handles:
+                handles[filename] = stack.enter_context(
+                    safetensors.safe_open(source.parent / filename, framework="pt", device="cpu")
+                )
+            tensors[name] = handles[filename]
+        if not tensors:
+            raise ValueError("Checkpoint index has no MTP tensors")
+        yield _IndexedDraft(tensors)
+
+
 class _ResidentNvfp4MTPMoE(BaseOP):
     def __init__(self, config):
         self.gate = LinearReplicated(config.hidden_size, config.num_experts, has_bias=False)
@@ -38,7 +82,7 @@ class _ResidentNvfp4MTPMoE(BaseOP):
         self.hidden_size = config.hidden_size
         self.intermediate_size = config.moe_intermediate_size
         # Hidden from BaseOP.state_dict: these are materialized directly from the
-        # standalone sidecar after the target state dict has loaded.
+        # draft checkpoint after the target state dict has loaded.
         self._expert_banks: tuple[torch.Tensor, ...] | None = None
 
     def load_experts(self, handle, device: torch.device) -> None:
@@ -216,7 +260,7 @@ class Qwen4ExpMultiTokenPredictor(BaseOP):
                 raise RuntimeError(f"unexpected Qwen4 MTP tensor {name!r}")
             loaded[name] = tensor.to(device=device, dtype=target.dtype)
 
-        with safetensors.safe_open(path, framework="pt", device="cpu") as handle:
+        with _open_draft(path) as handle:
             for raw in handle.keys():
                 if not raw.startswith("mtp.") or ".experts." in raw or raw.endswith(".input_scale"):
                     continue

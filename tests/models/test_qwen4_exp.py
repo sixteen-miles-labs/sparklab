@@ -1719,3 +1719,31 @@ def test_qwen4_resident_experts_preserve_fp8_layout(tmp_path, monkeypatch):
             assert got[pre + "gate_up_scale_inv"][e, :, 0].tolist() == [v + 10, v + 11]
             assert got[pre + "down_proj"][e, 0, 0].item() == v + 2
             assert got[pre + "down_scale_inv"][e, 0, 0].item() == v + 12
+
+
+def test_mtp_reads_only_draft_tensors_across_indexed_shards(tmp_path):
+    from sparklab.models.qwen4_exp.mtp import _open_draft
+
+    save_file({"mtp.a": torch.ones(2), "target": torch.zeros(1)}, tmp_path / "a.safetensors")
+    save_file({"mtp.b": torch.zeros(3)}, tmp_path / "b.safetensors")
+    index = tmp_path / "model.safetensors.index.json"
+    index.write_text(json.dumps({"weight_map": {
+        "mtp.a": "a.safetensors", "mtp.b": "b.safetensors",
+        "target": "a.safetensors", "other": "absent.safetensors",
+    }}))
+    with _open_draft(index) as draft:
+        assert set(draft.keys()) == {"mtp.a", "mtp.b"}
+        assert torch.equal(draft.get_tensor("mtp.a"), torch.ones(2))
+        assert draft.get_slice("mtp.b").get_shape() == [3]
+    with _open_draft(tmp_path / "b.safetensors") as draft:
+        assert draft.keys() == ["mtp.b"]
+
+
+@pytest.mark.parametrize("weights", [{}, {"mtp.a": "../escape.safetensors"}])
+def test_mtp_rejects_invalid_index(tmp_path, weights):
+    from sparklab.models.qwen4_exp.mtp import _open_draft
+
+    index = tmp_path / "model.safetensors.index.json"
+    index.write_text(json.dumps({"weight_map": weights}))
+    with pytest.raises(ValueError, match="MTP"), _open_draft(index):
+        pass
