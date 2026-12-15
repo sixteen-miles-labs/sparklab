@@ -173,3 +173,77 @@ The extended suite in `benchmarks/quality/qwen4_regression.py` passed
 15/15 cases, including five coding, four reasoning, three recall and
 three tool checks. These probes do not qualify the wider settings for
 production. The recipe retains its original window and concurrency limits.
+
+### Four full-length requests
+
+A separate FP8 trial increased the shared pool to `--num-tokens 264192`
+with the same four-request settings. Four clients submitted independent
+65,536-token ledgers together with a 64-token output cap. Each response
+returned its own correct code in five tokens. All four completed in
+295.55 seconds wall time. The server reported 43.57 GiB afterward.
+Host swap-out counters stayed flat across this run. The nearly five-minute
+batch time limits the usefulness of this configuration for interactive chat.
+
+## NVFP4 comparison
+
+The [RadixArk checkpoint](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53)
+stores NVFP4 target experts and packed BF16 draft experts. Keep the pinned
+source directory available for draft loading after FTW conversion. The
+following experiment uses a separate checkpoint and leaves the catalog
+recipe unchanged. Set `SRC` to the local source directory and `FTW` to
+a new output directory.
+
+```bash
+sparklab checkpoint --model "$SRC" --out "$FTW" --moe-backend offload --nvfp4-backend triton
+SPARKLAB_QWEN4_MTP_PATH="$SRC/model.safetensors.index.json" \
+  sparklab serve --model-path "$FTW" --served-model-name RadixArk/Qwen4-35B-A3B-NVFP4 \
+  --host 127.0.0.1 --port 18764 --attention-backend qsa \
+  --moe-backend offload --moe-storage disk --moe-host-cache-gb 0 \
+  --moe-cache-auto --moe-preload-all --nvfp4-backend triton \
+  --cuda-graph-max-bs 1 --cache-type radix --page-size 16 --max-running-requests 1 \
+  --max-seq-len-override 33024 --num-tokens 33792 --max-prefill-length 2048 \
+  --speculative-method mtp --speculative-tokens 1
+```
+
+Omit the final pair of speculation options for target-only decoding.
+The FTW conversion took 83 seconds and caused substantial memory pressure
+on the shared host. Host swap-outs increased during conversion. The
+serving figures below measure the server after all requests and exclude
+conversion memory.
+
+[GB10-QWENFOUR-004](../../benchmarks/gb10/results/GB10-QWENFOUR-004.json)
+uses the same three short checks and three greedy streams as the FP8 sweep.
+
+| Draft tokens | Decode tok/s | Warm TTFT | Server GiB | Accepted proposals |
+|---:|---:|---:|---:|---:|
+| 0 | 27.57 | 116 ms | 24.07 | — |
+| 1 | 32.27 | 127 ms | 25.85 | 112/189 |
+| 2 | 32.34 | 133 ms | 25.93 | 139/286 |
+| 3 | 28.55 | 140 ms | 25.99 | 148/373 |
+
+All three short checks passed at each depth. None of the nine speculative
+long responses exactly matched the corresponding NVFP4 target response.
+NVFP4 target-only serving used about 13 GiB less than FP8 target-only.
+The throughput difference between one and two drafts was too small to
+rank them confidently on three streams. This configuration remains an
+experiment outside the catalog.
+
+### Extended quality checks
+
+The repository's `benchmarks/quality/qwen4_regression.py --suite extended`
+tests five coding tasks, four reasoning tasks, three tool calls and three
+exact-copy requests with repeated filler around a synthetic verification key.
+The FP8 target-only run used the four-request settings above. The other
+runs used a single request slot.
+
+| Configuration | Total passed | Exact-copy recall |
+|---|---:|---:|
+| FP8 target only | 15/15 | 3/3 |
+| FP8 with one draft token | 15/15 | 3/3 |
+| NVFP4 target only | 12/15 | 0/3 |
+| NVFP4 with two draft tokens | 13/15 | 1/3 |
+
+The NVFP4 target returned two correct keys with extra formatting and
+declined one prompt. With two draft tokens it declined two prompts.
+These small samples show an exact-output reliability issue in both NVFP4
+runs. They do not isolate the cause or establish general model quality.

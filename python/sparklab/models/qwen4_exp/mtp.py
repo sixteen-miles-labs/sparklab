@@ -1,7 +1,7 @@
 """Native Qwen4-Exp multi-token predictor.
 
 The one-layer draft head can be standalone or indexed across source shards.
-Its routed experts remain resident as native ModelOpt NVFP4 or block-scaled FP8
+Its routed experts remain resident as packed BF16, ModelOpt NVFP4 or block-scaled FP8
 on GB10, independently of the target expert format.
 """
 
@@ -90,6 +90,16 @@ class _ResidentNvfp4MTPMoE(BaseOP):
             self._load_fp8_experts(handle, device)
             return
         e, h, i = self.num_experts, self.hidden_size, self.intermediate_size
+        prefix = "mtp.layers.0.mlp.experts."
+        if prefix + "gate_up_proj" in handle.keys():
+            banks = []
+            for role, shape in (("gate_up_proj", (e, 2 * i, h)), ("down_proj", (e, h, i))):
+                weight = handle.get_tensor(prefix + role)
+                if weight.dtype != torch.bfloat16 or weight.shape != shape:
+                    raise ValueError(f"Expected packed BF16 MTP {role} with shape {shape}")
+                banks.append(weight.to(device))
+            self._expert_banks = tuple(banks)
+            return
         fp8 = torch.float8_e4m3fn
         gate_up_packed = torch.empty(e, 2 * i, h // 2, dtype=torch.uint8, device=device)
         gate_up_scale = torch.empty(e, 2 * i, h // 16, dtype=fp8, device=device)
@@ -162,7 +172,15 @@ class _ResidentNvfp4MTPMoE(BaseOP):
             renormalize=True,
         )
         batch = get_global_ctx().batch
-        if len(self._expert_banks) == 4:
+        if len(self._expert_banks) == 2:
+            from sparklab.moe.fused import fused_experts_decode_impl, fused_experts_impl
+
+            kernel = (
+                fused_experts_impl if batch.uses_prefill_kernels and not batch.is_verify
+                else fused_experts_decode_impl
+            )
+            routed = kernel(hidden_states, *self._expert_banks, topk_weights, topk_ids)
+        elif len(self._expert_banks) == 4:
             from sparklab.moe.fused_fp8_block import (
                 fused_experts_decode_fp8_block, fused_experts_fp8_block,
             )

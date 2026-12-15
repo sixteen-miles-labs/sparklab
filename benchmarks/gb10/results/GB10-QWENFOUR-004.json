@@ -1,0 +1,192 @@
+{
+  "schema_version": "1.0",
+  "result_id": "GB10-QWENFOUR-004",
+  "status": "measured",
+  "platform": {
+    "device": "NVIDIA GB10",
+    "memory_gib": 128,
+    "machine": "aarch64",
+    "cuda": "13.0",
+    "shared_host": true,
+    "swap_in_use": true
+  },
+  "engine": {
+    "name": "SparkLab",
+    "revision": "506ffc501aa65130775accae8f6f3817423f8ee5",
+    "git_tracked_dirty": true,
+    "environment": {
+      "SPARKLAB_DISABLE_KERNEL_CACHE": "1",
+      "PYTORCH_ALLOC_CONF": "expandable_segments:False"
+    },
+    "changes": "Local packed BF16 MTP draft support"
+  },
+  "model": {
+    "repository": "RadixArk/Qwen4-35B-A3B-NVFP4",
+    "revision": "b5e5f103d0413640b83981af5b9cb932fd0e6d53",
+    "checkpoint_format": "FTW",
+    "fingerprint": "05802e7c907090a1",
+    "target": "NVFP4 routed experts, Triton full preload",
+    "draft": "BF16 packed routed experts from source index"
+  },
+  "workload": {
+    "endpoint": "/v1/chat/completions",
+    "temperature": 0,
+    "enable_thinking": false,
+    "concurrency": 1,
+    "warmup": "Greedy integer multiplication, capital of Canada and string reversal",
+    "max_tokens": 128,
+    "prompt_tokens": 35,
+    "completion_tokens": 128,
+    "prompts": [
+      "Write a detailed 500-word essay about rivers.",
+      "Write a detailed 500-word essay about oceans.",
+      "Write a detailed 500-word essay about forests."
+    ]
+  },
+  "metrics": {
+    "aggregation": "Median of three streams per setting. Acceptance and forward counts summed over those streams.",
+    "nv": {
+      "decode_tokens_per_second": 27.571966902346475,
+      "warm_ttft_seconds": 0.11601136345416307,
+      "vram_bytes_after_requests": 25843204096,
+      "short_answers_correct": 3,
+      "long_outputs_matching_baseline": 3,
+      "trials": [
+        {
+          "ttft": 0.15088954102247953,
+          "decode_tps": 27.522865419383727,
+          "sha256": "b450a02939816cbc0f21ff848027ba12def4893782686f9b696b72b0ee9e72ec"
+        },
+        {
+          "ttft": 0.11601136345416307,
+          "decode_tps": 27.571966902346475,
+          "sha256": "dfeabbd9183ea0f1a9fa2e6202c13278388c5677e79bd68e0fe8ca8649fd5157"
+        },
+        {
+          "ttft": 0.11304419487714767,
+          "decode_tps": 27.68535025093872,
+          "sha256": "bd9aa5f627bf43c4f11ed3c7848e307a3df4489fa2547b9040b1432fd331e035"
+        }
+      ]
+    },
+    "nv1": {
+      "decode_tokens_per_second": 32.27480810374775,
+      "warm_ttft_seconds": 0.126988610252738,
+      "vram_bytes_after_requests": 27760001024,
+      "accepted": 112,
+      "proposed": 189,
+      "target_forwards": 272,
+      "short_answers_correct": 3,
+      "long_outputs_matching_baseline": 0,
+      "trials": [
+        {
+          "ttft": 0.12912298552691936,
+          "decode_tps": 32.34248728913228,
+          "sha256": "1d927ea4923371c5d255678efe3bc3683ee4b751ab5f57caddd7bb6008ad7a03"
+        },
+        {
+          "ttft": 0.126988610252738,
+          "decode_tps": 32.27480810374775,
+          "sha256": "9e2be04758b1ca1e75f18f83e7f79eb62c15200fdd52d1b4f59b56c5b79683b2"
+        },
+        {
+          "ttft": 0.12480840925127268,
+          "decode_tps": 30.912912393530743,
+          "sha256": "4e7b9d740992674fe5c58b9eee31a902c094a2bc81bf1e6ec7990be924efe4f8"
+        }
+      ]
+    },
+    "nv2": {
+      "decode_tokens_per_second": 32.33760570157491,
+      "warm_ttft_seconds": 0.13267658278346062,
+      "vram_bytes_after_requests": 27841789952,
+      "accepted": 139,
+      "proposed": 286,
+      "target_forwards": 245,
+      "short_answers_correct": 3,
+      "long_outputs_matching_baseline": 0,
+      "trials": [
+        {
+          "ttft": 0.13388744834810495,
+          "decode_tps": 29.375995496553674,
+          "sha256": "08d36ca1d796a57a5c05f0d4492c38d474e78336e87a67128ea15fe0dbc537ca"
+        },
+        {
+          "ttft": 0.132009188644588,
+          "decode_tps": 33.41828796701935,
+          "sha256": "80cb345d4afbae0fc61e846afb920a1ae4b500bc745967a3ee60bc0ee28bb839"
+        },
+        {
+          "ttft": 0.13267658278346062,
+          "decode_tps": 32.33760570157491,
+          "sha256": "049366e65c1dd998a3965c42aa35e39d4f0fe72b3ce3c32a3915ff05e506145a"
+        }
+      ]
+    },
+    "nv3": {
+      "decode_tokens_per_second": 28.552180961778333,
+      "warm_ttft_seconds": 0.14037865959107876,
+      "vram_bytes_after_requests": 27904704512,
+      "accepted": 148,
+      "proposed": 373,
+      "target_forwards": 236,
+      "short_answers_correct": 3,
+      "long_outputs_matching_baseline": 0,
+      "trials": [
+        {
+          "ttft": 0.14250794984400272,
+          "decode_tps": 27.531948683774644,
+          "sha256": "1c03de39584f474268091ffca60aea54afddbdba2cb43349137c0d78cdab4d57"
+        },
+        {
+          "ttft": 0.13891215436160564,
+          "decode_tps": 28.552180961778333,
+          "sha256": "c5fc88369714a539e72477ccdadaa9492f149c5cff08a3127ed3adaae0b8fb21"
+        },
+        {
+          "ttft": 0.14037865959107876,
+          "decode_tps": 31.65124800279113,
+          "sha256": "92c87915bde586c8dda2744bb2bfded4740ef3ccae0fb068dcf0cb8ecad34ac8"
+        }
+      ]
+    }
+  },
+  "validation": {
+    "experimental": true,
+    "limitations": "Host swap-outs increased during conversion. Exact greedy matches are against the NVFP4 target. No certification claim.",
+    "extended_suite": {
+      "script": "benchmarks/quality/qwen4_regression.py --suite extended",
+      "fp8_target_four_slots": {
+        "total": 15,
+        "passed": 15,
+        "failed": []
+      },
+      "fp8_mtp1": {
+        "total": 15,
+        "passed": 15,
+        "failed": []
+      },
+      "nvfp4_target": {
+        "total": 15,
+        "passed": 12,
+        "failed": [
+          "sparse-recall-0",
+          "sparse-recall-1",
+          "sparse-recall-2"
+        ]
+      },
+      "nvfp4_mtp2": {
+        "total": 15,
+        "passed": 13,
+        "failed": [
+          "sparse-recall-0",
+          "sparse-recall-1"
+        ]
+      }
+    }
+  },
+  "source": {
+    "summary": "GB10 comparison of NVFP4 target-only and native MTP at depths one through three. Commands in docs/models/qwen4-35b-a3b.md.",
+    "raw_artifact": "Local logs and responses excluded from git."
+  }
+}
