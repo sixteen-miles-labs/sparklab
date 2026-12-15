@@ -146,8 +146,12 @@ class Qwen4ExpForCausalLM(BaseLLMModel):
                     tokenizer_config = json.load(handle)
                 self._draft_required_ids = [int(token) for token in tokenizer_config.get("added_tokens_decoder", {})]
             if self._mtp_path is None:
+                index = os.path.join(model_path, "model.safetensors.index.json")
+                if os.path.isfile(index):
+                    self._mtp_path = index
+            if self._mtp_path is None:
                 raise FileNotFoundError(
-                    "Qwen4 MTP requires nvfp4_experts_mtp.safetensors beside the "
+                    "Qwen4 MTP requires indexed draft tensors or a sidecar beside the "
                     "checkpoint (or SPARKLAB_QWEN4_MTP_PATH)"
                 )
 

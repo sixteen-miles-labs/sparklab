@@ -1,0 +1,181 @@
+{
+  "schema_version": "1.0",
+  "result_id": "GB10-QWENFOUR-003",
+  "status": "measured",
+  "platform": {
+    "device": "NVIDIA GB10",
+    "memory_gib": 128,
+    "machine": "aarch64",
+    "cuda": "13.0",
+    "shared_host": true,
+    "swap_in_use": true
+  },
+  "engine": {
+    "name": "SparkLab",
+    "revision": "5541748a16e6870e2782628ab669f0f328e560ac",
+    "git_tracked_dirty": true,
+    "environment": {
+      "SPARKLAB_DISABLE_KERNEL_CACHE": "1",
+      "PYTORCH_ALLOC_CONF": "expandable_segments:False"
+    },
+    "changes": "Local Qwen4 indexed draft loader and recurrent state sizing for qwen4_moe"
+  },
+  "model": {
+    "repository": "Qwen/Qwen4-35B-A3B-FP8",
+    "revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+    "checkpoint_format": "safetensors",
+    "fingerprint": "config.json sha256:fd8c8182b75563f52bec557fabaa54b451dbb2a34ae80e2d641cf1c3ea51e70f",
+    "recipe_version": "0.2.0",
+    "deployment": {
+      "backend": "native",
+      "backend_api": "1.0",
+      "source_format": "safetensors",
+      "runtime_format": "safetensors",
+      "quantization": "fp8",
+      "execution_policy": "resident",
+      "backend_options": {
+        "attention_backend": "qsa",
+        "moe_backend": "fused",
+        "cuda_graph_max_bs": 1,
+        "cache_type": "radix",
+        "page_size": 16,
+        "max_running_req": 1,
+        "max_seq_len_override": 33024,
+        "num_tokens": 33792,
+        "max_prefill_length": 2048
+      }
+    }
+  },
+  "workload": {
+    "endpoint": "/v1/chat/completions",
+    "temperature": 0,
+    "enable_thinking": false,
+    "concurrency": 1,
+    "warmup": "Greedy integer multiplication, capital of Canada and string reversal",
+    "max_tokens": 128,
+    "prompt_tokens": 35,
+    "completion_tokens": 128,
+    "prompts": [
+      "Write a detailed 500-word essay about rivers.",
+      "Write a detailed 500-word essay about oceans.",
+      "Write a detailed 500-word essay about forests."
+    ]
+  },
+  "metrics": {
+    "aggregation": "Median of three streams per setting. Acceptance and forward counts summed over those streams.",
+    "base": {
+      "decode_tokens_per_second": 27.349736169860318,
+      "warm_ttft_seconds": 0.10218681395053864,
+      "vram_bytes_after_requests": 39879442432,
+      "short_answers_correct": 3,
+      "long_outputs_matching_baseline": 3,
+      "trials": [
+        {
+          "ttft": 0.12790373526513577,
+          "decode_tps": 26.868613852762614,
+          "sha256": "aa6d5a279e6bc2964144697473b4fefc75dfaa61cdd7325b3527367b927af1e4"
+        },
+        {
+          "ttft": 0.09961698856204748,
+          "decode_tps": 27.349736169860318,
+          "sha256": "bb105d549c90d2e3d61684091931313c5700a520ae7e12e8ce041859651de0b9"
+        },
+        {
+          "ttft": 0.10218681395053864,
+          "decode_tps": 27.487074990876074,
+          "sha256": "44ac27c71dbdb670ff00a0112ca6cc08cd0e1c5bf9f8740037febfa533daf129"
+        }
+      ]
+    },
+    "m1": {
+      "decode_tokens_per_second": 33.88190797723358,
+      "warm_ttft_seconds": 0.10397706646472216,
+      "vram_bytes_after_requests": 40980447232,
+      "accepted": 125,
+      "proposed": 189,
+      "target_forwards": 259,
+      "short_answers_correct": 3,
+      "long_outputs_matching_baseline": 0,
+      "trials": [
+        {
+          "ttft": 0.10780726093798876,
+          "decode_tps": 31.45869530988506,
+          "sha256": "425769e9a4d8e63894e0edcc7ebe4dcfa01133c4a15dae227ec6a4a34e9e3491"
+        },
+        {
+          "ttft": 0.10397706646472216,
+          "decode_tps": 33.88190797723358,
+          "sha256": "dda05b99b866786f47b56e422be2d27ced24bc186a2cdec7c8a289ce50e3dc55"
+        },
+        {
+          "ttft": 0.10031669773161411,
+          "decode_tps": 34.18718560039471,
+          "sha256": "610d826366d9d5a7788458eee05d75ebb557b9cd7a467011097a4ef6ca9afc20"
+        }
+      ]
+    },
+    "m2": {
+      "decode_tokens_per_second": 30.770488706660586,
+      "warm_ttft_seconds": 0.11330458987504244,
+      "vram_bytes_after_requests": 41083207680,
+      "accepted": 145,
+      "proposed": 285,
+      "target_forwards": 239,
+      "short_answers_correct": 3,
+      "long_outputs_matching_baseline": 0,
+      "trials": [
+        {
+          "ttft": 0.11577646993100643,
+          "decode_tps": 30.225128683482357,
+          "sha256": "3a9767d9fa26ebc70423e065b08b0684999252a80ccbc1a898d80f518e69480a"
+        },
+        {
+          "ttft": 0.11061529163271189,
+          "decode_tps": 32.200364132104326,
+          "sha256": "d2dd6293026acf1e60fdb7c0e6db80dfe0b4f6b69734559a96fd95eed466b129"
+        },
+        {
+          "ttft": 0.11330458987504244,
+          "decode_tps": 30.770488706660586,
+          "sha256": "c2b2c3366bc89e7981fd17183e13b969aa5787c621c576c93d544d3c5bbb5c73"
+        }
+      ]
+    },
+    "m3": {
+      "decode_tokens_per_second": 30.079557397032033,
+      "warm_ttft_seconds": 0.11815416347235441,
+      "vram_bytes_after_requests": 41146122240,
+      "accepted": 147,
+      "proposed": 376,
+      "target_forwards": 237,
+      "short_answers_correct": 3,
+      "long_outputs_matching_baseline": 0,
+      "trials": [
+        {
+          "ttft": 0.12164187431335449,
+          "decode_tps": 27.63144063320417,
+          "sha256": "07ff8947dea22f0b82aa865abffe0040b2ba95c5dbf0d995674a1309a4631d33"
+        },
+        {
+          "ttft": 0.11771102715283632,
+          "decode_tps": 30.079557397032033,
+          "sha256": "0c56e4b472227b407a42e36102b86b03ac199c14739df5b820e9e71c38a18d10"
+        },
+        {
+          "ttft": 0.11815416347235441,
+          "decode_tps": 31.806666484969437,
+          "sha256": "f0940274159aed930fd78fcc1670360e4bd58f0046d05e07bd2968f1e9651d91"
+        }
+      ]
+    }
+  },
+  "validation": {
+    "experimental": true,
+    "greedy_parity": false,
+    "limitations": "All three long completions diverged from target-only at each depth. Host swap-outs occurred during the experiment. No certification claim."
+  },
+  "source": {
+    "summary": "Local GB10 target-only and native MTP sweep. m1 through m3 denote draft length. See docs/models/qwen4-35b-a3b.md.",
+    "raw_artifact": "Local server logs and streamed responses, excluded from git."
+  }
+}

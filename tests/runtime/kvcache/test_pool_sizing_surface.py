@@ -267,7 +267,7 @@ def test_linear_state_pool_prices_itself():
     # MTP uses an anchor plus N drafts; reserve all N+1 intermediate states.
     config.speculative_method = "mtp"
     config.speculative_tokens = 3
-    for model_type in ("qwen3_5", "qwen3_5_moe", "glm5_next", "qwen4_exp"):
+    for model_type in ("qwen3_5", "qwen3_5_moe", "glm5_next", "qwen4_exp", "qwen4_moe"):
         config.model_config.model_type = model_type
         assert state_pool_bytes(config, num_slots=7) == per_req * 7 + expected_verify
     # Other MTP families retain their existing rollback paths and memory costs.
