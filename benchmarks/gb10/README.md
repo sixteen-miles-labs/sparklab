@@ -3,6 +3,9 @@
 This directory contains compact, reviewable summaries for SparkLab model
 recipes. Raw logs and large result streams stay outside the source repository.
 
+- [GB10-QWENFOUR-004](results/GB10-QWENFOUR-004.json) records the RadixArk
+  NVFP4 target with packed BF16 drafts. Two draft tokens reached 32.34 tok/s
+  at 25.93 GiB of reported server memory.
 - [GB10-QWENFOUR-003](results/GB10-QWENFOUR-003.json) compares Qwen4 FP8
   target-only decode with native MTP depths 1–3. The fastest depth reached
   33.88 tok/s. Longer greedy outputs differed at every depth.

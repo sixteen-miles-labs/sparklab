@@ -1747,3 +1747,23 @@ def test_mtp_rejects_invalid_index(tmp_path, weights):
     index.write_text(json.dumps({"weight_map": weights}))
     with pytest.raises(ValueError, match="MTP"), _open_draft(index):
         pass
+
+
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16])
+def test_mtp_packed_expert_banks(tmp_path, dtype):
+    from sparklab.models.qwen4_exp.mtp import _open_draft, _ResidentNvfp4MTPMoE
+
+    prefix = "mtp.layers.0.mlp.experts."
+    path = tmp_path / "draft.safetensors"
+    gate_up = torch.ones((2, 6, 4), dtype=dtype)
+    down = torch.zeros((2, 4, 3), dtype=dtype)
+    save_file({prefix + "gate_up_proj": gate_up, prefix + "down_proj": down}, path)
+    layer = SimpleNamespace(num_experts=2, hidden_size=4, intermediate_size=3)
+    with _open_draft(path) as draft:
+        if dtype != torch.bfloat16:
+            with pytest.raises(ValueError, match="packed BF16"):
+                _ResidentNvfp4MTPMoE.load_experts(layer, draft, torch.device("cpu"))
+            return
+        _ResidentNvfp4MTPMoE.load_experts(layer, draft, torch.device("cpu"))
+    assert torch.equal(layer._expert_banks[0], gate_up)
+    assert torch.equal(layer._expert_banks[1], down)
