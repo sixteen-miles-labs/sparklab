@@ -123,3 +123,53 @@ speculative long responses differed from their target-only counterparts.
 The one-token draft gave the highest throughput in this sample. Leave
 speculation disabled when comparing exact greedy outputs. Host swap-outs
 increased during testing, which also included checkpoint downloads.
+
+## Four-client agent comparison
+
+A shared GB10 ran the same FP8 target with a 65,792-token window, a
+69,632-token shared pool, four active requests and graph sizes up to four.
+The three test histories used the same 300 integer pairs, greedy decoding
+and thinking off. The server also handled other regression requests during
+part of this run.
+
+| Instructions | Exact replies | Failures |
+|---|---:|---:|
+| Before the call, tool result last | 300/300 | 0 |
+| After the tool result | 289/300 | 11 |
+| Both before and after | 266/300 | 34 |
+
+Every initial call used the correct typed arguments. The extra user message
+sometimes prompted a second tool request. The benchmark never executes it.
+
+A separate client tested the original follow-up with one optional retry.
+When an exact-copy check failed, the client kept the original history,
+prepended a plain-text instruction and set `tool_choice` to `none`. Of
+300 turns, 289 passed immediately, 10 recovered and one still added prose.
+The retry client overlapped part of the four-client run. Repeating the 74
+previously failing pairs separately gave 71 immediate passes and three
+recoveries. These results apply to exact copying where the client already
+knows the expected answer. The server performs no automatic retries.
+
+To reproduce the comparison, launch the source recipe with these overrides.
+The pool accommodates one full-length input alongside shorter requests.
+
+```bash
+sparklab run qwen4-35b-a3b -- --host 127.0.0.1 --port 18764 \
+  --cuda-graph-max-bs 4 --max-running-requests 4 \
+  --max-seq-len-override 65792 --num-tokens 69632
+```
+
+Run each benchmark separately. Both commands exit nonzero if any turn fails.
+
+```bash
+python benchmarks/bench_qwen4_agent.py --compare 300
+python benchmarks/bench_qwen4_agent.py --retry-final --turns 300
+```
+
+On this configuration, three 65,536-token synthetic ledgers returned
+their exact release codes in 75.05, 73.85 and 73.92 seconds. Four simultaneous
+short requests each repeated their own distinct reference correctly.
+The extended suite in `benchmarks/quality/qwen4_regression.py` passed
+15/15 cases, including five coding, four reasoning, three recall and
+three tool checks. These probes do not qualify the wider settings for
+production. The recipe retains its original window and concurrency limits.
