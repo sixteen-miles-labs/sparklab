@@ -1,15 +1,15 @@
 {
   "schema_version": "2.0",
-  "recipe_version": "0.1.0",
+  "recipe_version": "0.2.0",
   "slug": "qwen4-35b-a3b",
   "name": "Qwen4 35B A3B",
   "model": "Qwen/Qwen4-35B-A3B-FP8",
   "parameters": "35B LM + 20B auxiliary / 3B active",
   "revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
   "source_bytes": 60201793218,
-  "intended_tier": "research",
+  "intended_tier": "fast",
   "status": "experimental",
-  "implementation": "text-architecture",
+  "implementation": "available",
   "portfolio_role": "primary",
   "deployment": {
     "backend": "native",
@@ -17,36 +17,37 @@
     "source_format": "safetensors",
     "runtime_format": "safetensors",
     "quantization": "fp8",
-    "execution_policy": "uma-moe",
+    "execution_policy": "resident",
     "backend_options": {
       "attention_backend": "qsa",
-      "moe_backend": "offload",
-      "moe_storage": "ram",
+      "moe_backend": "fused",
       "cuda_graph_max_bs": 1,
       "cache_type": "radix",
       "page_size": 16,
       "max_running_req": 1,
-      "max_seq_len_override": 8192,
-      "num_tokens": 8192,
-      "moe_cache_size": 1024
+      "max_seq_len_override": 33024,
+      "num_tokens": 33792,
+      "max_prefill_length": 2048
     }
   },
-  "profile": "research",
-  "description": "Native text generation from Qwen4 FP8 safetensors with block-scaled experts and disk-backed n-gram embeddings.",
+  "profile": "fast",
+  "description": "Native text generation with resident block-FP8 experts and disk-backed n-gram embeddings.",
   "evidence": [
-    "GB10-QWENFOUR-001"
+    "GB10-QWENFOUR-002"
   ],
   "limitations": [
-    "Single-request text chat with an 8192-token context. Vision, tools, speculative decoding and long-context quality are unverified.",
-    "Uses Qwen’s tokenizer-compat template. Control-token IDs can differ from the reference Python tokenizer."
+    "One request at a time. The 33,024-token window accommodates 32,768 input tokens and up to 256 additional tokens at that length.",
+    "For tool loops, put output instructions in the original request and end the follow-up with the tool result. An extra user message after the result led to 74 strict reply failures in 1,962 turns.",
+    "Uses Qwen’s tokenizer-compat template. Control-token IDs can differ from the reference Python tokenizer.",
+    "Experimental. Vision, speculative decoding and production reliability remain unqualified."
   ],
   "runtime_memory": {
     "total_bytes": 51539607552
   },
   "performance": {
-    "decode_tokens_per_second": 23.468830670559676,
-    "warm_ttft_seconds": 0.6291312761604786,
-    "evidence": "GB10-QWENFOUR-001",
-    "note": "Median of three warm 35-input, 128-output greedy streams after three short checks. Other GPU services were running."
+    "decode_tokens_per_second": 27.614803944040762,
+    "warm_ttft_seconds": 0.09971565753221512,
+    "evidence": "GB10-QWENFOUR-002",
+    "note": "Median of three 35-input, 128-output greedy streams after three warmups on a shared GB10. The separate 32K recall check took 31.39 seconds."
   }
 }

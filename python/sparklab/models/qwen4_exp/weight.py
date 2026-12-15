@@ -218,6 +218,31 @@ def _iter_experts_layer_order(
                 drop_page_cache(path)
 
 
+def _resident_fp8_experts(model_path: str, device: torch.device, config):
+    """Populate fused experts one layer at a time, without a second full host bank."""
+    from sparklab.models.qwen3_5_moe.weight import _build_fp8_expert_banks
+
+    names = {
+        "gate_up": "gate_up_proj", "gate_up_scale": "gate_up_scale_inv",
+        "down": "down_proj", "down_scale": "down_scale_inv",
+    }
+    weights = {}
+
+    def store_layer(layer, banks):
+        for name, bank in banks.items():
+            key = f"model.layers.{layer}.mlp.experts.{names[name]}"
+            # Copy synchronously before releasing this layer’s staging pages.
+            weights[key] = bank.tensor.to(device=device, copy=True)
+        for bank in banks.values():
+            bank.release()
+
+    _build_fp8_expert_banks(
+        model_path, config, dummy=False, parallel=False, layer_sink=store_layer,
+        release_layer_pages=True,
+    )
+    yield from weights.items()
+
+
 def iter_weights(
     model_path: str, device: torch.device, *,
     include_moe_experts: bool, include_non_moe: bool,
@@ -234,10 +259,16 @@ def iter_weights(
     else:
         per_expert_index = False
     if include_moe_experts and per_expert_index:
-        raise ValueError(
-            "Qwen4 per-expert FP8/NVFP4 checkpoints require --moe-backend offload; "
-            "resident expert loading is not supported"
-        )
+        from sparklab.utils.hf import cached_load_hf_config
+        from .config import parse_config
+
+        config = parse_config(cached_load_hf_config(model_path))
+        if config.model_type != "qwen4_moe" or config.expert_quant != "fp8_block":
+            raise ValueError("Qwen4 per-expert checkpoint requires --moe-backend offload")
+        yield from _resident_fp8_experts(model_path, device, config)
+        if not include_non_moe:
+            return
+        include_moe_experts = False
     if (
         include_moe_experts
         and not include_non_moe

@@ -1,6 +1,6 @@
 # Qwen4 35B A3B
 
-The experimental `qwen4-35b-a3b` recipe runs the text tower of
+The Fast / Experimental `qwen4-35b-a3b` recipe runs the text tower of
 [Qwen/Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/tree/96ea0a8503cae69ab63ba4710bce595e50d2998e)
 on one GB10. Use a SparkLab source build containing this recipe.
 
@@ -11,9 +11,12 @@ sparklab run qwen4-35b-a3b -- --host 127.0.0.1 --port 18764
 ```
 
 The 60.2 GB download runs directly from safetensors. The planner reserves a
-48 GiB runtime budget. The native engine keeps block-FP8 experts in unified
-memory, caches 1,024 expert slots on the GPU and reads the 20B n-gram table
-by row. The recipe allows one request and 8,192 tokens including the response.
+48 GiB runtime budget. Recipe 0.2.0 loads the routed FP8 experts onto the GPU
+one layer at a time and releases the checkpoint pages after each copy. The
+20B n-gram table stays on disk. No FTW conversion is required.
+
+One request can use 33,024 tokens including the response. A 32,768-token
+input leaves 256 tokens for output. Prefill uses chunks of up to 2,048 tokens.
 
 ```bash
 curl http://127.0.0.1:18764/v1/chat/completions \
@@ -24,32 +27,67 @@ curl http://127.0.0.1:18764/v1/chat/completions \
 SparkLab uses the bundled `tokenizer-compat` fast tokenizer and Jinja template
 without executing the checkpoint's tokenizer code. Qwen documents possible
 control-token ID differences from its reference tokenizer. This profile covers
-text only. Vision, tool calls, MTP and long-context behavior are unverified.
+text only. Vision and speculative decoding remain unqualified.
 
-## GB10 smoke test
+## GB10 measurements
 
-On December 11, 2026, all 33 weight files matched the pinned SHA-256 hashes.
-The full 40-layer model answered arithmetic, capital-city and string-reversal
-prompts correctly. It also returned 15 for 8 + 7 with default thinking and
-recalled a passcode from a 2,284-token prompt.
+The [0.2.0 result](../../benchmarks/gb10/results/GB10-QWENFOUR-002.json)
+records **27.61 decode tokens/s** and **0.100 s to first content** on a shared
+GB10. These are medians across three warm, greedy streams with 35 input and
+128 output tokens each and thinking disabled. The first arithmetic request
+took 1.17 s to first content. The earlier [0.1.0 offload recipe](../../benchmarks/gb10/results/GB10-QWENFOUR-001.json)
+measured 23.47 tokens/s and 0.629 s on the same prompt set. All six visible
+responses matched the offload recheck. The runs took place at different times.
 
-Three greedy streams with thinking disabled used 35 input and 128 output
-tokens each. Median decode speed was **23.47 tokens/s** and median time to
-first content was **0.629 s**. The first arithmetic request took 2.27 s to
-first content. Other GPU services were active and host swap was already in use.
-See the [trial measurements](../../benchmarks/gb10/results/GB10-QWENFOUR-001.json)
-for prompts and timing definitions. These checks cover short text generation.
+A 32,768-token prompt recovered the requested code in 31.39 s. The model also
+recalled three codes placed near the beginning, middle and end of separate
+32,768-token synthetic ledgers. Each request took about 31.6 s end to end.
+It produced typed single and parallel tool calls, used a tool
+result in a follow-up, separated streamed reasoning from the final answer,
+and passed the four fixed Python clamp cases.
 
-On a December 14 rerun with other services and CPU tests active, the first
-request exceeded a 120-second client timeout while several GiB of model memory
-were in swap. All five checks passed on retry. Allow extra time for the first
-request on a busy host and check swap activity if it stalls.
+The old offload profile once exceeded a 120-second client timeout under swap
+pressure. On the revised loader run, host swap was already in use, but the
+Linux swap-out counter stayed flat from launch through the short probes.
+The Fast designation describes the intended workload. Release-image
+certification and NVMe stall qualification remain open.
 
-The test host had an older kernel cache and encountered a CUDA allocation
-error on initial startup. To reproduce the successful run with JIT compilation
-and the CUDA 13 toolkit on PATH, use the following command after pulling.
+## Tool use
+
+Put the task and output format in the initial user message. After executing
+the tool, append the assistant tool call and the matching `role: tool` result.
+Send that history back with the tool result last.
+
+Two one-hour runs used the same server with one active request, greedy
+decoding and thinking disabled. Each turn required one correctly typed
+multiply call and an exact numeric response after the result.
+
+| Message order | Correct calls | Exact final replies | Restarts | Host swap-outs |
+|---|---:|---:|---:|---:|
+| Tool result last | 2,011/2,011 | 2,011/2,011 | 0 | 0 |
+| Additional user instruction after result | 1,962/1,962 | 1,888/1,962 | 0 | 0 |
+
+Of the 74 strict failures, 49 had empty visible content. Both message order
+and prompt wording changed between runs. The tests cover a narrow arithmetic
+workload and do not establish general agent reliability.
+
+## Reproduction
+
+The test host had an older kernel cache. The following command used JIT
+compilation with the CUDA 13 toolkit on PATH and disabled expandable segments.
 
 ```bash
 SPARKLAB_DISABLE_KERNEL_CACHE=1 PYTORCH_ALLOC_CONF=expandable_segments:False \
   sparklab run qwen4-35b-a3b -- --host 127.0.0.1 --port 18764
 ```
+
+Run the tool loop in a second terminal on the same Linux host.
+
+```bash
+python benchmarks/bench_qwen4_agent.py --direct --seconds 3600 > qwen4-agent.jsonl
+python benchmarks/bench_qwen4_agent.py --seconds 3600 > qwen4-followup.jsonl
+```
+
+The loop sends a tool request followed by a tool result each turn. It checks
+the argument types, exact digits and server identity, and samples memory
+and swap counters. A mismatch produces a nonzero exit after the run.

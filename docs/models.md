@@ -33,12 +33,12 @@ coding-agent task, and versioned benchmark evidence. Status means:
 | **Fast — routine chat, editing, and short agent loops** |  |  |  |  |  |  |
 | [Qwen3.6-35B-A3B](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4) | 35B total / 3B active | NVFP4 · Marlin + MTP4 container | `qwen3.6-35b-a3b` | Preview | 112.08 | 1.436 |
 | [Qwen3.8-27B](https://huggingface.co/RadixArk/Qwen3.8-27B-NVFP4) | 27B dense | NVFP4 · FP4 prefill + DFlash2-12 (greedy) | `qwen3.8-27b` | Experimental | 49.52 | 0.125 |
+| [Qwen4 35B A3B](models/qwen4-35b-a3b.md) | 35B LM + 20B n-gram / 3B active | FP8 · resident experts | `qwen4-35b-a3b` | Experimental | 27.61 | 0.100 |
 | **Frontier — hard coding, reasoning, and long agent work** |  |  |  |  |  |  |
 | [Qwen3.8-Flash-Next](https://huggingface.co/oakmindai/Qwen3.8-Flash-Next-NVFP4-FTW) | 125B LM + 55B auxiliary / 6B active | NVFP4 · FTW + optional MTP3 | `qwen3.8-flash-next` | Experimental | 31.97 | 0.260 |
 | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731) | 284B total / 13B active | DS-FP4 · FTW + optional DSpark5 | `deepseek-v4` | Preview | 14.02 | 0.515 |
 | [GLM-5.3 Flash](https://huggingface.co/oakmindai/GLM-5.3-Flash-NVFP4-FTW) | 320B total / 18B active | NVFP4 + KDA FP8 · FTW + optional MTP3 | `glm-5.3-flash` | Experimental | 7.77 | 6.395 |
 | **Research — complete or novel models outside the interactive envelope** |  |  |  |  |  |  |
-| [Qwen4 35B A3B](models/qwen4-35b-a3b.md) | 35B LM + 20B n-gram / 3B active | FP8 · native text | `qwen4-35b-a3b` | Experimental | 23.47 | 0.629 |
 | [DiffusionGemma 26B A4B](models/diffusiongemma-26b-a4b.md) | 26B total / 4B active | NVFP4 · vLLM block diffusion | `diffusiongemma-26b-a4b` | Experimental | — | — |
 | [Inkling 2 Mini](models/inkling-2-mini.md) | 26.4B total / 5.4B effective active | NVFP4 / MXFP8 · vLLM looped MoE | `inkling-2-mini` | Experimental | — | — |
 | [DeepSeek V4.1 Flash](https://huggingface.co/oakmindai/DeepSeek-V4.1-Flash-FTW) | 552B total / 8–16B active | MXFP4 / MXFP8 · disk streaming + optional DSpark5 | `deepseek-v4.1-flash` | Experimental | 1.05 | 76.329 |

@@ -60,6 +60,7 @@ def test_catalog_contains_requested_portfolio_without_overclaiming_status():
     assert {item.slug for item in select_recipes(load_catalog(), tier="fast")} == {
         "qwen3.6-35b-a3b",
         "qwen3.8-27b",
+        "qwen4-35b-a3b",
         "bonsai2-27b",
         "djev",
     }
@@ -159,7 +160,7 @@ def test_catalog_contains_requested_portfolio_without_overclaiming_status():
         ("research", "deepseek-v4.1-flash-1017"),
         ("research", "diffusiongemma-26b-a4b"),
         ("research", "inkling-2-mini"),
-        ("research", "qwen4-35b-a3b"),
+        ("fast", "qwen4-35b-a3b"),
     }
     assert {
         item.slug for item in select_recipes(load_catalog(), portfolio_role="fallback")
@@ -549,3 +550,22 @@ def test_runtime_artifact_round_trips_and_requires_immutable_revision():
         RuntimeArtifact("sparklab/qwen-ftw", "main", 123, "fingerprint").validate()
     with pytest.raises(ValueError, match="fingerprint is required"):
         RuntimeArtifact("sparklab/qwen-ftw", "d" * 40, 123, "").validate()
+
+
+def test_qwen4_fast_recipe_matches_resident_fp8_evidence():
+    recipe = get_recipe("qwen4-35b-a3b")
+    assert recipe.status == "experimental"
+    assert recipe.deployment.execution_policy == "resident"
+    options = recipe.deployment.backend_options
+    assert options["moe_backend"] == "fused"
+    assert "moe_cache_size" not in options
+    assert options["num_tokens"] >= options["max_seq_len_override"] >= 32768 + 256
+    root = Path(__file__).resolve().parents[2]
+    report = root / "benchmarks/gb10/results" / (recipe.performance.evidence + ".json")
+    result = json.loads(report.read_text())
+    assert result["model"]["revision"] == recipe.revision
+    assert result["model"]["recipe_version"] == recipe.recipe_version
+    assert result["model"]["deployment"] == recipe.deployment.to_dict()
+    assert result["validation"]["context_tokens"] == 32768
+    assert result["metrics"]["decode_tokens_per_second"] == recipe.performance.decode_tokens_per_second
+    assert result["metrics"]["warm_ttft_seconds"] == recipe.performance.warm_ttft_seconds

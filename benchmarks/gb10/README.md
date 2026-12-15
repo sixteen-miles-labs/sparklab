@@ -3,6 +3,10 @@
 This directory contains compact, reviewable summaries for SparkLab model
 recipes. Raw logs and large result streams stay outside the source repository.
 
+- [GB10-QWENFOUR-002](results/GB10-QWENFOUR-002.json) records Qwen4 35B A3B
+  with resident FP8 experts, 32K recall and two one-hour tool loops.
+  All 2,011 direct turns passed. Adding a user instruction after the tool
+  result produced 74 strict reply failures across 1,962 turns.
 - `results/GB10-DSV41-OPT-002.json` records the optimized native DeepSeek V4.1
   Flash short probe: 0.969 decode tok/s and 74.387 s warm TTFT, medians of three
   trials after one full-length warmup with 74 input and 128 output tokens. The
