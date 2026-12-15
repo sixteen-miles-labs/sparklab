@@ -30,7 +30,6 @@ def test_models_json_exposes_tier_and_admission_status(capsys):
         "glm-5.3",
         "inkling-2-mini",
         "kimi-k3",
-        "qwen4-35b-a3b",
     ]
     assert all(recipe["status"] == "experimental" for recipe in payload["recipes"])
     assert payload["recipes"][0]["parameters"] == "552B total / 8-16B active"
@@ -42,6 +41,7 @@ def test_models_can_select_primary_portfolio(capsys):
     assert [recipe["slug"] for recipe in payload["recipes"]] == [
         "qwen3.6-35b-a3b",
         "qwen3.8-27b",
+        "qwen4-35b-a3b",
         "deepseek-v4",
         "glm-5.3-flash",
         "qwen3.8-flash-next",
@@ -50,7 +50,6 @@ def test_models_can_select_primary_portfolio(capsys):
         "diffusiongemma-26b-a4b",
         "inkling-2-mini",
         "kimi-k3",
-        "qwen4-35b-a3b",
     ]
     assert all(recipe["portfolio_role"] == "primary" for recipe in payload["recipes"])
 

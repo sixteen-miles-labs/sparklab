@@ -1033,6 +1033,13 @@ class _ShardReader:
             self._handles[shard] = h
         return h.get_tensor(name)
 
+    def release_pages(self) -> None:
+        """Unmap completed reads before asking Linux to reclaim their page cache."""
+        shards = tuple(self._handles)
+        self.close()
+        for shard in shards:
+            drop_page_cache(os.path.join(self._folder, shard))
+
     def close(self) -> None:
         for h in self._handles.values():
             try:
@@ -1103,6 +1110,7 @@ def _expert_reader(model_path, device):
 def _build_fp8_expert_banks(
     model_path, config, *, dummy: bool, parallel: bool | None = None,
     workers: int = 8, chunk: int = 8 << 20, pin: bool = True, layer_sink=None,
+    release_layer_pages: bool = False,
 ) -> dict[str, list[torch.Tensor]]:
     """The single block-fp8 routed-expert reader, shared by offload (``pin=True`` -> per-layer
     :class:`HostBank` banks, pin-after-fill / streamable) and resident (``pin=False`` -> plain
@@ -1176,6 +1184,10 @@ def _build_fp8_expert_banks(
                                         else layer_tensors["down_scale"][e]
                                     )
                                 target.copy_(tensor)
+                    if release_layer_pages:
+                        # Drop the last safetensors view before closing the mappings.
+                        del tensor
+                        reader.release_pages()
                     layer_sink(li, layer_hb)
                     handed_off = True
                 finally:

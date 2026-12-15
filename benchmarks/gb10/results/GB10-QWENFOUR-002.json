@@ -1,0 +1,268 @@
+{
+  "schema_version": "1.0",
+  "result_id": "GB10-QWENFOUR-002",
+  "status": "measured",
+  "platform": {
+    "device": "NVIDIA GB10",
+    "memory_gib": 128,
+    "machine": "aarch64",
+    "cuda": "13.0",
+    "shared_host": true,
+    "swap_in_use": true
+  },
+  "engine": {
+    "name": "SparkLab",
+    "revision": "4def20186d5475162a28f82e9f4d57f7a36f4ead",
+    "git_tracked_dirty": true,
+    "environment": {
+      "SPARKLAB_DISABLE_KERNEL_CACHE": "1",
+      "PYTORCH_ALLOC_CONF": "expandable_segments:False"
+    },
+    "source_sha256": {
+      "python/sparklab/models/qwen4_exp/weight.py": "0666dd31d3dd0d2574da8bf6ff870d894f0757b2c9e02bacb07d5d335b0823eb",
+      "python/sparklab/models/qwen3_5_moe/weight.py": "3f4311af1897678caa705cd3b3724e8cd7f806f57d1a7c5cf2b15513beabfffa"
+    }
+  },
+  "model": {
+    "repository": "Qwen/Qwen4-35B-A3B-FP8",
+    "revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+    "checkpoint_format": "safetensors",
+    "fingerprint": "config.json sha256:fd8c8182b75563f52bec557fabaa54b451dbb2a34ae80e2d641cf1c3ea51e70f",
+    "recipe_version": "0.2.0",
+    "deployment": {
+      "backend": "native",
+      "backend_api": "1.0",
+      "source_format": "safetensors",
+      "runtime_format": "safetensors",
+      "quantization": "fp8",
+      "execution_policy": "resident",
+      "backend_options": {
+        "attention_backend": "qsa",
+        "moe_backend": "fused",
+        "cuda_graph_max_bs": 1,
+        "cache_type": "radix",
+        "page_size": 16,
+        "max_running_req": 1,
+        "max_seq_len_override": 33024,
+        "num_tokens": 33792,
+        "max_prefill_length": 2048
+      }
+    }
+  },
+  "workload": {
+    "endpoint": "/v1/chat/completions",
+    "temperature": 0,
+    "enable_thinking": false,
+    "concurrency": 1,
+    "warmup": "Three short correctness checks",
+    "max_tokens": 128,
+    "prompt_tokens": 35,
+    "completion_tokens": 128,
+    "prompts": [
+      "Write a detailed 500-word essay about rivers.",
+      "Write a detailed 500-word essay about oceans.",
+      "Write a detailed 500-word essay about forests."
+    ]
+  },
+  "metrics": {
+    "decode_tokens_per_second": 27.614803944040762,
+    "warm_ttft_seconds": 0.09971565753221512,
+    "aggregation": "median",
+    "ttft_definition": "Client request start to first nonempty content delta",
+    "decode_definition": "127 divided by seconds between first and last content deltas",
+    "trials": [
+      {
+        "ttft_seconds": 0.12914578523486853,
+        "decode_tokens_per_second": 27.548823190615852,
+        "elapsed_seconds": 4.7395385559648275
+      },
+      {
+        "ttft_seconds": 0.09971565753221512,
+        "decode_tokens_per_second": 27.726447536137048,
+        "elapsed_seconds": 4.680489638820291
+      },
+      {
+        "ttft_seconds": 0.09768478665500879,
+        "decode_tokens_per_second": 27.614803944040762,
+        "elapsed_seconds": 4.697383527643979
+      }
+    ],
+    "first_request_ttft_seconds": 1.1654772693291306
+  },
+  "validation": {
+    "short_answers": [
+      "391",
+      "Ottawa",
+      "fedcba"
+    ],
+    "greedy_text_matches_offload": "All six response texts matched the previous offload branch recheck.",
+    "context_tokens": 32768,
+    "context_recall": "BLU739",
+    "context_elapsed_seconds": 31.387325876392424,
+    "context_workload": "Recall a code at the start of a repeated-token prompt after a shorter calibration with the same prefix.",
+    "reasoning_parser": "121 reasoning characters separated from FINAL=1591 for 37 * 43",
+    "tool_calls": [
+      "multiply(17,23)",
+      "multiply(17,23) and multiply(4,8)"
+    ],
+    "tool_result_replay": "391",
+    "coding_task": "clamp returned expected values for all four bench_capability_suite cases",
+    "host_swap_out_pages_before_start": 70087215,
+    "host_swap_out_pages_at_ready": 70087215,
+    "host_swap_out_pages_after_probes": 70087215,
+    "tool_loop": {
+      "benchmark": "benchmarks/bench_qwen4_agent.py --seconds 3600",
+      "workload": "One multiply call and one result replay per turn. The user adds an explicit digits-only instruction after the tool result. Greedy decoding, thinking off, one active request.",
+      "elapsed_seconds": 3601.028584386222,
+      "turns": 1962,
+      "requests": 3924,
+      "typed_calls_passed": 1962,
+      "strict_turns_passed": 1888,
+      "strict_turns_failed": 74,
+      "empty_content_failures": 49,
+      "failed_turns_one_based": [
+        100,
+        102,
+        103,
+        107,
+        127,
+        141,
+        172,
+        180,
+        192,
+        242,
+        248,
+        259,
+        269,
+        417,
+        447,
+        464,
+        507,
+        517,
+        526,
+        565,
+        592,
+        608,
+        618,
+        628,
+        638,
+        705,
+        755,
+        817,
+        825,
+        927,
+        931,
+        1005,
+        1053,
+        1057,
+        1064,
+        1147,
+        1160,
+        1216,
+        1232,
+        1280,
+        1297,
+        1328,
+        1332,
+        1337,
+        1338,
+        1340,
+        1354,
+        1359,
+        1380,
+        1392,
+        1405,
+        1410,
+        1424,
+        1453,
+        1482,
+        1498,
+        1512,
+        1517,
+        1529,
+        1531,
+        1555,
+        1587,
+        1609,
+        1617,
+        1618,
+        1626,
+        1675,
+        1678,
+        1695,
+        1711,
+        1723,
+        1833,
+        1849,
+        1921
+      ],
+      "passed": false,
+      "median_turn_seconds": 1.776275704614818,
+      "p95_turn_seconds": 2.1084078419953585,
+      "max_turn_seconds": 10.777119435369968,
+      "server_restarts": 0,
+      "host_swap_out_pages_delta": 0,
+      "host_swap_used_growth_bytes": -48222208,
+      "min_available_kib": 32716996,
+      "reported_vram_bytes_range": [
+        40349204480,
+        40349204480
+      ],
+      "sampling": "One stats sample after each turn, plus baseline. CPU tests ran concurrently for part of the trace. Samples do not capture transient peaks.",
+      "follow_up": "Replayed only the 74 failed operand pairs. Standalone final requests with reconstructed tool history passed 71 with auto and 53 with none. Fresh two-request replays passed 73 with the original prompts and 74 with --direct. Prompt and cache history both varied."
+    },
+    "direct_tool_loop": {
+      "benchmark": "benchmarks/bench_qwen4_agent.py --direct --seconds 3600",
+      "workload": "One multiply call and one result replay per turn. Output instructions in the original user request. The follow-up ends with the tool result. Greedy decoding, thinking off, one active request.",
+      "elapsed_seconds": 3600.6562142707407,
+      "turns": 2011,
+      "requests": 4022,
+      "typed_calls_passed": 2011,
+      "strict_turns_passed": 2011,
+      "strict_turns_failed": 0,
+      "passed": true,
+      "median_turn_seconds": 1.769287801347673,
+      "p95_turn_seconds": 1.984117491170764,
+      "max_turn_seconds": 2.190658022649586,
+      "server_restarts": 0,
+      "host_swap_out_pages_delta": 0,
+      "host_swap_used_growth_bytes": -16060416,
+      "min_available_kib": 35101372,
+      "reported_vram_bytes_range": [
+        40370176000,
+        40370176000
+      ],
+      "sampling": "One stats sample after each turn, plus baseline. The server was warm. Samples do not capture transient peaks."
+    },
+    "ledger_recall": {
+      "workload": "Seed 214 synthetic order ledger with random regions, invoices and confirmations. Recover one release code, with thinking disabled. The first set at 32,769 tokens also returned all three codes. Fresh data used for the exact-length rerun.",
+      "trials": [
+        {
+          "insert_before_order": 5,
+          "expected": "VF248",
+          "returned": "VF248",
+          "input_tokens": 32768,
+          "seconds": 31.577325189486146
+        },
+        {
+          "insert_before_order": 550,
+          "expected": "SG863",
+          "returned": "SG863",
+          "input_tokens": 32768,
+          "seconds": 31.564843620173633
+        },
+        {
+          "insert_before_order": 1000,
+          "expected": "WT359",
+          "returned": "WT359",
+          "input_tokens": 32768,
+          "seconds": 31.569589825347066
+        }
+      ]
+    }
+  },
+  "source": {
+    "summary": "December 14, 2026. Single GB10 shared with other GPU services. Native source build. See docs/models/qwen4-35b-a3b.md.",
+    "raw_artifact": "Local client and server logs excluded from the repository."
+  }
+}

@@ -1670,3 +1670,52 @@ def test_qwen4_moe_loads_compat_tokenizer_without_checkpoint_code(tmp_path, monk
 
     monkeypatch.setattr(hf.AutoTokenizer, "from_pretrained", load)
     assert hf.load_tokenizer(str(tmp_path)) is tokenizer
+
+
+def test_qwen4_resident_experts_preserve_fp8_layout(tmp_path, monkeypatch):
+    from sparklab.models.qwen3_5_moe import weight as shared
+    from sparklab.models.qwen4_exp import weight
+    from sparklab.utils import hf
+
+    config = _config(layers=4)
+    config.model_type = "qwen4_moe"
+    config.architectures = ["Qwen4MoeForConditionalGeneration"]
+    config.quantization_config = {"quant_method": "fp8", "weight_block_size": [128, 128]}
+    config.text_config.hidden_size = 256
+    config.text_config.num_experts = 2
+    config.text_config.moe_intermediate_size = 128
+    monkeypatch.setattr(hf, "cached_load_hf_config", lambda path: config)
+    tp = SimpleNamespace(size=1, is_primary=lambda: False)
+    for module in (weight, shared):
+        monkeypatch.setattr(module, "get_tp_info", lambda: tp)
+    dropped = []
+    monkeypatch.setattr(shared, "drop_page_cache", dropped.append)
+    index = {}
+    for layer in range(4):
+        filename = f"layer-{layer}.safetensors"
+        tensors = {}
+        for expert in range(2):
+            for offset, proj in enumerate(("gate", "up", "down")):
+                name = f"model.language_model.layers.{layer}.mlp.experts.{expert}.{proj}_proj"
+                shape = (256, 128) if proj == "down" else (128, 256)
+                value = 1 + layer + expert + offset
+                tensors[name + ".weight"] = torch.full(shape, value).to(torch.float8_e4m3fn)
+                tensors[name + ".weight_scale_inv"] = torch.full(
+                    tuple(dim // 128 for dim in shape), value + 10, dtype=torch.bfloat16,
+                )
+        save_file(tensors, tmp_path / filename)
+        index.update(dict.fromkeys(tensors, filename))
+    (tmp_path / "model.safetensors.index.json").write_text(json.dumps({"weight_map": index}))
+    got = dict(iter_weights(str(tmp_path), torch.device("cpu"),
+                            include_moe_experts=True, include_non_moe=False))
+    assert len(got) == 16
+    assert len(dropped) == 4
+    for layer in range(4):
+        pre = f"model.layers.{layer}.mlp.experts."
+        assert got[pre + "gate_up_proj"].dtype == torch.float8_e4m3fn
+        for e in range(2):
+            v = 1 + layer + e
+            assert got[pre + "gate_up_proj"][e, ::128, 0].float().tolist() == [v, v + 1]
+            assert got[pre + "gate_up_scale_inv"][e, :, 0].tolist() == [v + 10, v + 11]
+            assert got[pre + "down_proj"][e, 0, 0].item() == v + 2
+            assert got[pre + "down_scale_inv"][e, 0, 0].item() == v + 12
