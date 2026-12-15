@@ -153,7 +153,37 @@
   },
   "validation": {
     "experimental": true,
-    "limitations": "Host swap-outs increased during conversion. Exact greedy matches are against the NVFP4 target. No certification claim."
+    "limitations": "Host swap-outs increased during conversion. Exact greedy matches are against the NVFP4 target. No certification claim.",
+    "extended_suite": {
+      "script": "benchmarks/quality/qwen4_regression.py --suite extended",
+      "fp8_target_four_slots": {
+        "total": 15,
+        "passed": 15,
+        "failed": []
+      },
+      "fp8_mtp1": {
+        "total": 15,
+        "passed": 15,
+        "failed": []
+      },
+      "nvfp4_target": {
+        "total": 15,
+        "passed": 12,
+        "failed": [
+          "sparse-recall-0",
+          "sparse-recall-1",
+          "sparse-recall-2"
+        ]
+      },
+      "nvfp4_mtp2": {
+        "total": 15,
+        "passed": 13,
+        "failed": [
+          "sparse-recall-0",
+          "sparse-recall-1"
+        ]
+      }
+    }
   },
   "source": {
     "summary": "GB10 comparison of NVFP4 target-only and native MTP at depths one through three. Commands in docs/models/qwen4-35b-a3b.md.",

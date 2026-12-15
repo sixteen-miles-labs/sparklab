@@ -227,3 +227,23 @@ NVFP4 target-only serving used about 13 GiB less than FP8 target-only.
 The throughput difference between one and two drafts was too small to
 rank them confidently on three streams. This configuration remains an
 experiment outside the catalog.
+
+### Extended quality checks
+
+The repository's `benchmarks/quality/qwen4_regression.py --suite extended`
+tests five coding tasks, four reasoning tasks, three tool calls and three
+exact-copy requests with repeated filler around a synthetic verification key.
+The FP8 target-only run used the four-request settings above. The other
+runs used a single request slot.
+
+| Configuration | Total passed | Exact-copy recall |
+|---|---:|---:|
+| FP8 target only | 15/15 | 3/3 |
+| FP8 with one draft token | 15/15 | 3/3 |
+| NVFP4 target only | 12/15 | 0/3 |
+| NVFP4 with two draft tokens | 13/15 | 1/3 |
+
+The NVFP4 target returned two correct keys with extra formatting and
+declined one prompt. With two draft tokens it declined two prompts.
+These small samples show an exact-output reliability issue in both NVFP4
+runs. They do not isolate the cause or establish general model quality.
